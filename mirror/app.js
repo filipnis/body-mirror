@@ -1,8 +1,8 @@
 // Body Mirror: camera -> MediaPipe Pose Landmarker -> Three.js figure.
 // All files (model, wasm, libraries) are loaded from this folder. No network use.
-import * as THREE from './lib/three.module.js';
-import { OrbitControls } from './lib/OrbitControls.js';
-import { FilesetResolver, PoseLandmarker } from './lib/vision_bundle.mjs';
+import * as THREE from '../lib/three.module.js';
+import { OrbitControls } from '../lib/OrbitControls.js';
+import { FilesetResolver, PoseLandmarker } from '../lib/vision_bundle.mjs';
 
 const $ = (id) => document.getElementById(id);
 const statusEl = $('status');
@@ -17,7 +17,7 @@ const saveSettings = () => localStorage.setItem('bodyMirror', JSON.stringify(set
 
 // ---------- Offline support ----------
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
+  navigator.serviceWorker.register('../sw.js').then(() => navigator.serviceWorker.ready)
     .then(() => checkOfflineReady()).catch((e) => console.warn('Service worker failed', e));
   navigator.serviceWorker.addEventListener('message', (e) => {
     if (e.data === 'cached') checkOfflineReady();
@@ -27,7 +27,7 @@ async function checkOfflineReady() {
   const keys = await caches.keys();
   for (const k of keys) {
     const c = await caches.open(k);
-    if (await c.match('models/pose_landmarker_lite.task')) { $('offline').classList.remove('hidden'); return; }
+    if (await c.match('../models/pose_landmarker_lite.task')) { $('offline').classList.remove('hidden'); return; }
   }
 }
 
@@ -252,9 +252,9 @@ let fileset = null;
 
 async function loadModel(quality) {
   setStatus('Loading pose model…');
-  fileset ??= await FilesetResolver.forVisionTasks('wasm');
+  fileset ??= await FilesetResolver.forVisionTasks('../wasm');
   const opts = (delegate) => ({
-    baseOptions: { modelAssetPath: `models/pose_landmarker_${quality}.task`, delegate },
+    baseOptions: { modelAssetPath: `../models/pose_landmarker_${quality}.task`, delegate },
     runningMode: 'VIDEO',
     numPoses: 1,
     minPoseDetectionConfidence: 0.5,

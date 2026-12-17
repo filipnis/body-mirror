@@ -1,12 +1,51 @@
-// Saves every file of the app on the phone, then always serves from that copy.
-// After the first visit the app works with no internet at all.
-const CACHE = 'body-mirror-v1';
+// Saves every file of the app on this device, then always serves from that copy,
+// so after the first visit everything works with no internet at all.
+// The file list and version are filled in by tools/update-sw.py.
+const CACHE = 'jumpy-a49b358d65';
 const FILES = [
-  './', 'index.html', 'app.js', 'style.css', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
-  'lib/three.module.js', 'lib/three.core.js', 'lib/OrbitControls.js', 'lib/vision_bundle.mjs',
-  'wasm/vision_wasm_internal.js', 'wasm/vision_wasm_internal.wasm',
-  'models/pose_landmarker_lite.task', 'models/pose_landmarker_full.task',
+  "./",
+  "game.css",
+  "index.html",
+  "manifest.webmanifest",
+  "fonts/baloo-2-latin-600-normal.woff2",
+  "fonts/baloo-2-latin-800-normal.woff2",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/icon-maskable-512.png",
+  "lib/OrbitControls.js",
+  "lib/three.core.js",
+  "lib/three.module.js",
+  "lib/vision_bundle.mjs",
+  "lib/post/CopyShader.js",
+  "lib/post/EffectComposer.js",
+  "lib/post/LuminosityHighPassShader.js",
+  "lib/post/MaskPass.js",
+  "lib/post/OutputPass.js",
+  "lib/post/OutputShader.js",
+  "lib/post/Pass.js",
+  "lib/post/RenderPass.js",
+  "lib/post/ShaderPass.js",
+  "lib/post/UnrealBloomPass.js",
+  "mirror/app.js",
+  "mirror/index.html",
+  "mirror/style.css",
+  "models/pose_landmarker_full.task",
+  "models/pose_landmarker_lite.task",
+  "src/audio.js",
+  "src/characters.js",
+  "src/main.js",
+  "src/motion.js",
+  "src/progress.js",
+  "src/sim.js",
+  "src/tracker.js",
+  "src/ui.js",
+  "src/worlds.js",
+  "src/games/common.js",
+  "src/games/dodge.js",
+  "src/games/keeper.js",
+  "src/games/stars.js",
+  "wasm/vision_wasm_internal.js",
+  "wasm/vision_wasm_internal.wasm"
 ];
 
 self.addEventListener('install', (e) => {

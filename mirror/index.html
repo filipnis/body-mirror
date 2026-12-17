@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <!-- Everything is served from this folder. This policy also blocks any request to other servers. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:">
+  <meta name="theme-color" content="#11141a">
+  <title>Body Mirror</title>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="preview" class="hidden">
+    <video id="video" playsinline muted></video>
+    <canvas id="overlay"></canvas>
+  </div>
+
+  <div id="hud">
+    <div id="status">Tap Start to use your camera</div>
+    <div id="offline" class="hidden">Works offline</div>
+  </div>
+
+  <div id="start-screen">
+    <h1>Body Mirror</h1>
+    <p>Stand back so your whole body is in view. A 3D figure copies your moves. Everything runs on this phone; nothing is sent anywhere.</p>
+    <button id="start" disabled>Loading…</button>
+    <p class="small" id="load-note">Loading the pose model…</p>
+  </div>
+
+  <nav id="controls" class="hidden">
+    <button id="btn-flip" title="Switch camera">Flip camera</button>
+    <button id="btn-style" title="Change figure">Style: Robot</button>
+    <button id="btn-quality" title="Model quality">Fast</button>
+    <button id="btn-preview" title="Show camera">Camera: on</button>
+  </nav>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
