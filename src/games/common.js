@@ -109,7 +109,7 @@ export class Game {
   miss(where, label = 'Oops!') {
     this.combo = 0;
     if (this.maxHearts) { this.hearts--; if (this.hearts <= 0) this.over = true; }
-    if (where) { const s = toScreen(where, this.app.stage.camera); popup(label, s.x, s.y, 'miss'); }
+    this.app.onMiss?.(label, where);
   }
   /** stars from how many chances were taken */
   stars() {

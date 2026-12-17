@@ -45,7 +45,20 @@ export function createStage(canvas) {
   resize2();
   return {
     renderer, scene, camera, hemi, sun,
-    render() { if (useBloom) composer.render(); else renderer.render(scene, camera); },
+    shakeT: 0, shakeAmp: 0,
+    shake(amp = 0.12, time = 0.5) { this.shakeAmp = amp; this.shakeT = time; this.shakeTotal = time; },
+    render(dt = 0.016) {
+      let saved = null;
+      if (this.shakeT > 0) {
+        this.shakeT -= dt;
+        const a = this.shakeAmp * Math.max(0, this.shakeT / this.shakeTotal);
+        saved = camera.position.clone();
+        camera.position.x += (Math.random() - 0.5) * 2 * a;
+        camera.position.y += (Math.random() - 0.5) * 2 * a;
+      }
+      if (useBloom) composer.render(); else renderer.render(scene, camera);
+      if (saved) camera.position.copy(saved);
+    },
     setBloom(on) { useBloom = on; },
   };
 }

@@ -1,7 +1,7 @@
 // Saves every file of the app on this device, then always serves from that copy,
 // so after the first visit everything works with no internet at all.
 // The file list and version are filled in by tools/update-sw.py.
-const CACHE = 'jumpy-a49b358d65';
+const CACHE = 'jumpy-4b73f7ba98';
 const FILES = [
   "./",
   "game.css",

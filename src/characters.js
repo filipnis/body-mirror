@@ -393,10 +393,34 @@ export class Character {
     this.root.position.x += ((motion?.x ?? 0) - this.root.position.x) * 0.35;
   }
 
+  /** Ouch! Stagger, flash red and show dizzy stars for a moment */
+  hurt() {
+    this.hurtT = 1.4;
+    if (!this.dizzy) {
+      this.dizzy = new THREE.Group();
+      const sm = new THREE.MeshBasicMaterial({ color: 0xffe066, side: THREE.DoubleSide });
+      const shape = new THREE.Shape();
+      for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.025 : 0.06; const a = Math.PI / 2 + i * Math.PI / 5; i ? shape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : shape.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+      const g = new THREE.ShapeGeometry(shape);
+      for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(g, sm); st.userData.a = (i / 4) * Math.PI * 2; this.dizzy.add(st); }
+      this.dizzy.position.y = P.headR * 1.25;
+    }
+    this.headGroup.add(this.dizzy);
+  }
+
   /** Per-frame cute animation (blink, tail wag, cape sway, colour shift) */
   animate(dt) {
     this.t += dt;
     const t = this.t;
+    if (this.hurtT > 0) {
+      this.hurtT -= dt;
+      const k = Math.max(0, this.hurtT / 1.4);
+      this.model.rotation.z = Math.sin(t * 18) * 0.12 * k;
+      this.model.position.z = -0.25 * Math.sin(Math.min(1, (1.4 - this.hurtT) * 4) * Math.PI) * k;
+      this.furMat.emissive.setRGB(0.6 * k * (Math.sin(t * 30) > 0 ? 1 : 0.3), 0, 0);
+      this.dizzy.children.forEach((st) => { const a = st.userData.a + t * 5; st.position.set(Math.cos(a) * P.headR * 0.9, Math.sin(a * 2) * 0.03, Math.sin(a) * P.headR * 0.9); st.lookAt(st.position.clone().multiplyScalar(3)); });
+      if (this.hurtT <= 0) { this.headGroup.remove(this.dizzy); this.model.rotation.z = 0; this.model.position.z = 0; this.furMat.emissive.setRGB(0, 0, 0); }
+    }
     this.blink -= dt;
     if (this.blink < -3 - Math.random() * 2) this.blink = 0.12;
     const s = this.blink > 0 ? 0.15 : 1;

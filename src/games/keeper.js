@@ -45,15 +45,15 @@ export class Goalkeeper extends Game {
     const foot = Math.random() < 0.35;
     const cx = this.app.character.root.position.x;
     // aim on the thrower's side of the player so the ball comes "at" them
-    const off = foot ? 0.15 + Math.random() * 0.3 : 0.25 + Math.random() * 0.4;
-    const T = new THREE.Vector3(THREE.MathUtils.clamp(cx + side * off, -2.6, 2.6), foot ? 0.12 + Math.random() * 0.12 : 0.65 + Math.random() * 0.6, 0.2);
+    const off = foot ? 0.25 + Math.random() * 0.35 : 0.35 + Math.random() * 0.6;
+    const T = new THREE.Vector3(THREE.MathUtils.clamp(cx + side * off, -2.6, 2.6), foot ? 0.12 + Math.random() * 0.12 : 0.55 + Math.random() * 0.9, 0.2);
     const S = new THREE.Vector3(side * 3.6, 1.0, -1.2);
     const mesh = ballMesh(foot ? ORANGE : BLUE);
     mesh.position.copy(S);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 8, 32), new THREE.MeshBasicMaterial({ color: foot ? ORANGE : BLUE, transparent: true, opacity: 0.85 }));
     ring.position.copy(T);
     this.group.add(mesh, ring);
-    const dur = 1.9 / Math.sqrt(this.level);
+    const dur = 1.45 / Math.pow(this.level, 0.6);
     this.balls.push({ mesh, ring, S, T, foot, u: 0, dur, arc: 0.5 + Math.random() * 0.5, state: 'fly', v: null, t: 0 });
     this.chances++;
     sfx('throw');
@@ -70,7 +70,7 @@ export class Goalkeeper extends Game {
     if (this.time >= this.duration) { this.over = true; return; }
     this.next -= dt;
     const flying = this.balls.filter((b) => b.state === 'fly').length;
-    if (this.next <= 0 && flying < 2) { this.throwBall(); this.next = (2.3 + Math.random()) / this.level; }
+    if (this.next <= 0 && flying < (this.level > 1.2 ? 3 : 2)) { this.throwBall(); this.next = (1.5 + Math.random() * 0.8) / this.level; }
 
     for (const t of this.throwers) {
       t.throwT = Math.max(0, t.throwT - dt);
@@ -94,11 +94,11 @@ export class Goalkeeper extends Game {
         b.mesh.rotation.z -= dt * 10 * Math.sign(b.S.x);
         b.ring.scale.setScalar(1 + Math.sin(b.t * 10) * 0.08);
         b.ring.material.opacity = Math.min(0.85, b.u * 2);
-        if (b.u > 0.5 && b.u < 1.2) {
+        if (b.u > 0.6 && b.u < 1.12) {
           const p = b.mesh.position;
           const near = (q, r) => Math.hypot(q.x - p.x, q.y - p.y) < r;
-          const good = right(b).some((q) => near(q, 0.3));
-          const ok = !good && any.some((q) => near(q, 0.26));
+          const good = right(b).some((q) => near(q, 0.22));
+          const ok = !good && any.some((q) => near(q, 0.18));
           if (good || ok) {
             b.state = 'blocked'; b.t = 0;
             b.v = new THREE.Vector3(-Math.sign(b.S.x) * -1.5, 2.5, -3);
@@ -107,10 +107,10 @@ export class Goalkeeper extends Game {
             this.hit(good ? 15 : 5, p, good ? (b.foot ? 'Great kick!' : 'Great save!') : 'Saved!');
           }
         }
-        if (b.state === 'fly' && b.u > 1.35) {
+        if (b.state === 'fly' && b.u > 1.12) {
           b.state = 'missed'; b.t = 0;
-          sfx('miss');
-          this.miss(b.T, 'Missed!');
+          this.miss(b.T, 'GOAL! 😮');
+          b.from = b.mesh.position.clone();
         }
       } else if (b.state === 'blocked') {
         b.v.y -= 9 * dt;
@@ -119,11 +119,12 @@ export class Goalkeeper extends Game {
         b.ring.visible = false;
         if (b.t > 1.2) b.gone = true;
       } else if (b.state === 'missed') {
-        b.u += dt / b.dur;
-        this.ballPos(b, b.u, b.mesh.position);
+        // the ball flies past into the net behind
+        const k = Math.min(1, b.t / 0.35);
+        b.mesh.position.set(b.from.x * (1 - k * 0.3), b.from.y, b.from.z + (-2.1 - b.from.z) * k);
         b.ring.visible = false;
-        b.mesh.scale.multiplyScalar(0.97);
-        if (b.t > 0.8) b.gone = true;
+        if (k === 1 && !b.netHit) { b.netHit = true; this.app.effects.burst(b.mesh.position, 0xffffff, 20, 1.5); }
+        if (b.t > 1.2) b.gone = true;
       }
       if (b.gone) this.group.remove(b.mesh, b.ring);
     }
