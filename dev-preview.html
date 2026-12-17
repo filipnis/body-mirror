@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head>
+<body><canvas id="c"></canvas><script type="module">
+import * as THREE from './lib/three.module.js';
+import { createStage, Worlds } from './src/worlds.js';
+import { Character } from './src/characters.js';
+import { makeSimulator } from './src/sim.js';
+const q = new URLSearchParams(location.search);
+const stage = createStage(document.getElementById('c'));
+const worlds = new Worlds(stage); worlds.show(q.get('world') || 'garden');
+const chars = (q.get('species') || 'puppy').split(',');
+const list = chars.map((s, i) => { const c = new Character(s, q.get('acc') || 'none'); stage.scene.add(c.root); return c; });
+const sim = makeSimulator(); sim.state.script = 'manual';
+Object.assign(sim.state, JSON.parse(q.get('pose') || '{"armL":0.3,"armR":2.6}'));
+if (q.get('icon')) { worlds.current.group.visible = false; stage.scene.background = new THREE.Color(0x7d8cf0); stage.scene.fog = null; stage.camera.fov = 30; stage.camera.aspect = 1; stage.camera.position.set(0, 1.12, 2.05); stage.camera.lookAt(0, 1.1, 0); stage.camera.updateProjectionMatrix(); stage.setBloom(false); stage.render = () => stage.renderer.render(stage.scene, stage.camera); }
+let last = performance.now();
+function loop(now) {
+  const dt = (now - last) / 1000; last = now;
+  const body = sim(now);
+  list.forEach((c, i) => { c.pose(body, { lift: 0, x: (i - (list.length - 1) / 2) * 1.3 }); c.animate(dt); if (q.get('turn')) c.root.rotation.y = +q.get('turn'); });
+  worlds.update(dt);
+  stage.render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__ready = true;
+</script></body></html>
