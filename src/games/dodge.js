@@ -107,7 +107,7 @@ export class Dodge extends Game {
         o.judged = true;
         const at = new THREE.Vector3(c.head.x, c.headTop + 0.2, 0);
         if (o.ok) { sfx('dodge'); this.app.effects.burst(at, 0x9bf27a, 25); this.hit(10, at, o.kind === 'duck' ? 'Good duck!' : o.kind === 'jump' ? 'Good jump!' : 'Swoosh!'); }
-        else { sfx('bonk'); this.miss(at, 'Bonk!'); this.app.character.root.position.z = 0.15; }
+        else { this.miss(at, 'BONK! 💥'); }
       }
       if (!o.judged && z > -14 && (!upcoming || z > upcoming.mesh.position.z)) upcoming = o;
       if (z > 0.5) o.mesh.traverse((m) => { if (m.material && !m.userData.faded) { m.material = m.material.clone(); m.material.transparent = true; m.userData.faded = true; } if (m.material) m.material.opacity = Math.max(0, 1 - (z - 0.5) * 1.5); });

@@ -33,6 +33,22 @@ stage.scene.add(character.root);
 const app = { stage, worlds, tracker, motion, effects, ui, progress, get character() { return character; } };
 window.__app = app; // handy for testing
 
+// What happens when the player misses: shake, red flash, big title, sad sound, the character staggers
+app.onMiss = (label) => {
+  stage.shake(0.14, 0.55);
+  const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+  banner(label, 'bad', 1300);
+  sfx('fail');
+  character.hurt();
+  const hearts = document.querySelector('#hud .hearts');
+  if (hearts) {
+    hearts.classList.remove('hit'); void hearts.offsetWidth; hearts.classList.add('hit');
+    const r = hearts.getBoundingClientRect();
+    const b = document.createElement('div'); b.className = 'broken-heart'; b.textContent = '💔';
+    b.style.left = `${r.right - r.width / 6}px`; b.style.top = `${r.top + r.height / 2}px`;
+    $('fx').appendChild(b); setTimeout(() => b.remove(), 1400);
+  }
+};
 motion.onJump = () => { progress.countJump(); };
 motion.onSquat = () => { progress.countSquat(); };
 
@@ -105,18 +121,18 @@ const SCREENS = {
     setPreview(settings.preview ? 'corner' : 'hidden');
     const card = (id) => {
       const g = GAMES[id], st = progress.d.bestStars[id] ?? 0;
-      return `<div class="hbtn game-card ${id}" data-act="play" data-arg="${id}"><div class="icon">${g.icon}</div><div class="name">${g.name}</div>
-        <div class="stars">${'★'.repeat(st)}<span>${'★'.repeat(3 - st)}</span></div></div>`;
+      return `<div class="hbtn side game-card ${id}" data-act="play" data-arg="${id}"><div class="icon">${g.icon}</div><div><div class="name">${g.name}</div>
+        <div class="stars">${'★'.repeat(st)}<span>${'★'.repeat(3 - st)}</span></div></div></div>`;
     };
     ui.show(`<div class="menu">
-      <div class="top-row">${card('stars')}${card('keeper')}${card('dodge')}</div>
       <div class="total">⭐ ${progress.d.totalStars}</div>
-      <div class="bottom-row">
-        <div class="hbtn wide" data-act="chars">🐾 Characters</div>
-        <div class="hbtn wide" data-act="trophies">🏆 Trophies</div>
+      <div class="col left">${card('stars')}${card('keeper')}${card('dodge')}</div>
+      <div class="col right">
+        <div class="hbtn side" data-act="chars"><div class="icon">🐾</div><div class="name">Characters</div></div>
+        <div class="hbtn side" data-act="trophies"><div class="icon">🏆</div><div class="name">Trophies</div></div>
       </div>
       <div class="hbtn gear" data-act="settings">⚙️</div>
-      <div class="hint menu-hint">Hold your hand on a button</div></div>`,
+      <div class="hint menu-hint">Point a hand at a button and hold it there</div></div>`,
     { play: (id) => go('countdown', id), chars: () => go('characters'), trophies: () => go('trophies'), settings: () => go('settings', 'menu') },
     { back: () => go('title') });
     return {};
@@ -137,8 +153,7 @@ const SCREENS = {
     ui.show(`<div class="chars">
       <div class="acc-row">${acc.join('')}</div>
       <div class="col left">${species.slice(0, 4).join('')}</div>
-      <div class="col right">${species.slice(4).join('')}</div>
-      <div class="hbtn back" data-act="back">✔ Done</div></div>`,
+      <div class="col right">${species.slice(4).join('')}<div class="hbtn char done" data-act="back">✔ Done</div></div></div>`,
     {
       pick: (id) => { swapCharacter(id, character.accessory); go('characters'); },
       acc: (id) => { swapCharacter(character.species, id); go('characters'); },
@@ -204,6 +219,7 @@ const SCREENS = {
   },
 
   play(gameId, existing) {
+    worlds.show(GAMES[gameId].world); playMusic(GAMES[gameId].world);
     const level = progress.level(gameId);
     const game = existing || (gameId === 'stars' ? new StarCatcher(app, level) : gameId === 'keeper' ? new Goalkeeper(app, level) : new Dodge(app, level));
     ui.show('<div class="hud" id="hud"></div><div class="hint pause-hint">🙌 Both hands up to pause</div>', {}, { cursors: false, back: () => go('pause', game, gameId) });
@@ -232,7 +248,7 @@ const SCREENS = {
     sfx('pause');
     ui.show(`<div class="center-card pause"><h2>Paused</h2>
       ${motion.present ? '' : '<p>Come back in front of the camera!</p>'}
-      <div class="row"><div class="hbtn" data-act="go">▶ Keep playing</div><div class="hbtn ghost" data-act="quit">🏠 Menu</div></div></div>`,
+      </div><div class="hbtn side-btn left" data-act="go">▶ Keep playing</div><div class="hbtn side-btn right ghost" data-act="quit">🏠 Menu</div>`,
     {
       go: () => go('play', gameId, game),
       quit: () => { game.dispose(); go('menu'); },
@@ -254,7 +270,7 @@ const SCREENS = {
       <div class="big-stars">${[0, 1, 2].map((i) => `<span class="s ${i < r.stars ? 'on' : ''}" style="animation-delay:${0.4 + i * 0.45}s">★</span>`).join('')}</div>
       <div class="res-score">${r.score} points ${summary.newBest ? '<span class="nb">New best!</span>' : `<span class="small">Best: ${best}</span>`}</div>
       <div class="news">${badgeHtml}${unlockHtml}</div>
-      <div class="row"><div class="hbtn" data-act="again">🔁 Play again</div><div class="hbtn ghost" data-act="menu">🏠 Menu</div></div></div>`,
+      </div><div class="hbtn side-btn left" data-act="again">🔁 Play again</div><div class="hbtn side-btn right ghost" data-act="menu">🏠 Menu</div>`,
     { again: () => go('countdown', r.game), menu: () => go('menu') }, { back: () => go('menu') });
     for (let i = 0; i < r.stars; i++) setTimeout(() => sfx('star'), 400 + i * 450);
     if (summary.badges.length || summary.unlocked.length) setTimeout(() => sfx('badge'), 1900);
@@ -281,7 +297,7 @@ function frame(now) {
   ui.update(dt, motion.cursors);
   effects.update(dt);
   worlds.update(dt);
-  stage.render();
+  stage.render(dt);
 }
 
 // ---------- start up ----------

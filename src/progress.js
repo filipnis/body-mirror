@@ -45,7 +45,7 @@ export class Progress {
   save() { localStorage.setItem(KEY, JSON.stringify(this.d)); }
   reset() { this.d = fresh(); this.save(); }
 
-  level(game) { return this.d.level[game] ?? 1; }
+  level(game) { return this.d.level[game] ?? (game === 'keeper' ? 1.2 : 1); }
   isUnlocked(species) { return this.d.totalStars >= SPECIES[species].stars; }
   accessoryUnlocked(id) { const b = ACCESSORIES[id].badge; return !b || !!this.d.badges[b]; }
 
@@ -66,7 +66,7 @@ export class Progress {
     const unlockedBefore = Object.keys(SPECIES).filter((k) => this.isUnlocked(k));
     const accBefore = Object.keys(ACCESSORIES).filter((k) => this.accessoryUnlocked(k));
     const newBest = r.score > (d.best[r.game] ?? 0);
-    if (newBest) d.best[r.game] = r.score;
+    if (newBest || d.best[r.game] === undefined) d.best[r.game] = Math.max(r.score, d.best[r.game] ?? 0);
     d.bestStars[r.game] = Math.max(d.bestStars[r.game] ?? 0, r.stars);
     d.totalStars += r.stars;
     s.rounds++;
@@ -90,7 +90,7 @@ export class Progress {
 
     // games slowly get harder (or easier) to match the player
     const lv = this.level(r.game);
-    d.level[r.game] = Math.round(Math.min(2.2, Math.max(0.7, lv + (r.stars >= 3 ? 0.12 : r.stars <= 1 ? -0.1 : 0.03))) * 100) / 100;
+    d.level[r.game] = Math.round(Math.min(2.2, Math.max(0.7, lv + (r.stars >= 3 ? 0.2 : r.stars <= 1 ? -0.1 : 0.08))) * 100) / 100;
 
     const unlocked = Object.keys(SPECIES).filter((k) => this.isUnlocked(k) && !unlockedBefore.includes(k));
     const accUnlocked = Object.keys(ACCESSORIES).filter((k) => this.accessoryUnlocked(k) && !accBefore.includes(k));

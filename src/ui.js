@@ -2,7 +2,7 @@
 // with the mouse, or with the keyboard (arrows + Enter, Esc to go back).
 import { sfx } from './audio.js';
 
-const DWELL = 1.2; // seconds a hand must stay on a button
+const DWELL = 1.0; // seconds a hand must stay on a button
 
 export class UI {
   constructor(root) {
@@ -58,23 +58,45 @@ export class UI {
     live.forEach((b, i) => b.el.classList.toggle('focus', i === this.focus));
   }
 
-  /** cursors: [{x,y,on}] in 0..1 screen space */
+  /** cursors: [{x,y,on}] in 0..1 screen space.
+   *  Each hand snaps to the nearest button within reach, sticks to it while the hand wobbles,
+   *  and the button fills up while a hand stays on it. */
   update(dt, cursors) {
     const W = window.innerWidth, H = window.innerHeight;
+    const snap = Math.max(W, H) * 0.09;
+    const live = this.buttons.filter((b) => b.el.isConnected && !b.disabled);
+    const rects = new Map(live.map((b) => [b, b.el.getBoundingClientRect()]));
+    const dist = (r, x, y) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+    this.targets ??= [null, null];
     cursors.forEach((c, i) => {
       const el = this.cursorEls[i];
+      const x = c.x * W, y = c.y * H;
+      let t = null;
+      if (c.on && this.cursorsVisible) {
+        const cur = this.targets[i];
+        // keep the current button unless the hand clearly moved away
+        if (cur && rects.has(cur) && dist(rects.get(cur), x, y) < snap * 1.6) t = cur;
+        else {
+          let best = snap;
+          for (const [b, r] of rects) { const d = dist(r, x, y); if (d < best) { best = d; t = b; } }
+        }
+      }
+      this.targets[i] = t;
+      // draw the paw pulled toward its button so it is clear what will be pressed
+      let dx = x, dy = y;
+      if (t) { const r = rects.get(t); const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2; dx = x + (cx - x) * 0.55; dy = y + (cy - y) * 0.55; }
       el.style.display = c.on && this.cursorsVisible ? 'block' : 'none';
-      el.style.transform = `translate(${c.x * W}px, ${c.y * H}px)`;
+      el.style.transform = `translate(${dx}px, ${dy}px)`;
+      el.classList.toggle('locked-on', !!t);
     });
     for (const b of this.buttons) {
-      const r = b.el.getBoundingClientRect();
-      const over = this.cursorsVisible && cursors.some((c) => c.on && c.x * W >= r.left && c.x * W <= r.right && c.y * H >= r.top && c.y * H <= r.bottom);
+      const over = this.targets.includes(b);
       const was = b.t;
-      if (over && !b.disabled) b.t += dt; else b.t = Math.max(0, b.t - dt * 3);
+      if (over && !b.disabled) b.t += dt; else b.t = Math.max(0, b.t - dt * 0.6);
       if (over && was === 0 && !b.disabled) sfx('tick');
       b.el.classList.toggle('hover', over);
       b.ring.style.setProperty('--p', Math.min(1, b.t / DWELL));
-      if (b.t >= DWELL) { b.t = 0; this.press(b); }
+      if (b.t >= DWELL) { b.t = 0; this.targets = [null, null]; this.press(b); }
     }
   }
 }

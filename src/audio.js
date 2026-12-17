@@ -47,6 +47,11 @@ const SFX = {
   gold(t) { [880, 1109, 1319, 1760].forEach((f, i) => tone(f, t + i * 0.05, 0.25, { type: 'triangle', vol: 0.2 })); },
   block(t) { noise(t, 0.08, { vol: 0.5, freq: 300, q: 0.8 }); tone(523, t + 0.02, 0.2, { type: 'triangle', vol: 0.25 }); tone(784, t + 0.08, 0.2, { type: 'triangle', vol: 0.2 }); },
   miss(t) { tone(330, t, 0.25, { type: 'sine', slide: 0.6, vol: 0.3 }); tone(220, t + 0.15, 0.3, { type: 'sine', slide: 0.7, vol: 0.25 }); },
+  fail(t) {
+    // sad trombone "wah wah"
+    [392, 370, 349, 330].forEach((f, i) => tone(f, t + i * 0.28, i === 3 ? 0.7 : 0.26, { type: 'sawtooth', vol: 0.09, slide: i === 3 ? 0.85 : 1 }));
+    noise(t, 0.15, { vol: 0.35, freq: 180, q: 0.7 });
+  },
   bonk(t) { tone(180, t, 0.2, { type: 'square', slide: 0.5, vol: 0.15 }); noise(t, 0.1, { vol: 0.3, freq: 500 }); },
   whoosh(t) { noise(t, 0.4, { vol: 0.18, freq: 400, q: 2, sweep: 4 }); },
   throw(t) { noise(t, 0.25, { vol: 0.12, freq: 800, q: 3, sweep: 2.5 }); },

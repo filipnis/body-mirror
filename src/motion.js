@@ -70,9 +70,13 @@ export class Motion {
       const c = this.cursors[i];
       const tx = 0.5 + (h.x - sh.x) / (torso * 3.2);
       const ty = 0.5 + (h.y - (sh.y - torso * 0.35)) / (torso * 2.4);
-      c.on = h.v > 0.4;
-      c.x += (clamp01(tx) - c.x) * 0.5;
-      c.y += (clamp01(ty) - c.y) * 0.5;
+      // a hand only points once it is lifted away from the hip, so resting arms press nothing
+      c.on = h.v > 0.4 && (h.y < hip.y - torso * 0.2 || Math.abs(h.x - hip.x) > torso * 0.75);
+      // steady when the hand is nearly still, quick when it really moves
+      const d = Math.hypot(clamp01(tx) - c.x, clamp01(ty) - c.y);
+      const k = Math.min(0.65, 0.1 + d * 6);
+      c.x += (clamp01(tx) - c.x) * k;
+      c.y += (clamp01(ty) - c.y) * k;
     });
 
     const lw = im[LM.lWr], rw = im[LM.rWr];
